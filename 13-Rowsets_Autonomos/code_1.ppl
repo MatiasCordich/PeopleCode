@@ -1,0 +1,179 @@
+/* ------------------- ROWSET Autónomos ------------------- */
+
+<*
+Los ROWSETS AUTÓNOMOS, a diferencia de los comunes, son Rowsets que no están ligados a un control de desplazamiento (Scroll) específico. 
+
+Estos Rowsets no se crean al obtenerlos con la funcion GetRowset() sino que se crean explícitamente en PeopleCode. 
+
+Estos ROWSETS son útiles cuando quiero acceder a datos de tablas que NO ESTÁN representados en la tabla actual.
+
+En lugar de crear controles de desplazamiento de trabajo, declaramos un objeto de clase ROWSET y lo llenamos con el método FILL o COPYTO. 
+
+Para hacer esto debemos seguir los siguentes pasos:
+*>
+
+/* ----------- Método FILL ----------- */
+
+/* PASO 1 - Declaramos un objeto de clase tipo Rowset */
+
+Local Rowset &RS_TaskEffort; 
+
+/* PASO 2 -  Creamos el ROWSET AUTÓNOMO. Tendrá la misma estructura de campos que el RECORD (o tabla) llamado PSU_TASK_EFFORT. Sin embargo, en este punto, el Rowset está vacío, no contiene ningún dato. */
+
+&RS_TaskEffort = CreateRowSet(RECORD.PSU_TASK_EFFORT);
+
+/* PASO 3 - Llenamos el Rowset con ROWS del record que asociamos con el método Fill().
+
+Este método es similar al WHERE donde podemos espeficar un criterio de búsqueda y que nos va a llenar el ROWSET con esos datos,
+*/
+&RS_TaskEffort.Fill("Where TASK = :1 and CHARGE_BACK = 'Y' ", PSU_TASk_TBL.TASK);
+
+<* PRIMER PARÁMETRO --------- "Where TASK = :1 and CHARGE_BACK = 'Y' " -> Es la cadena de texto que contiene la cláusula WHERE hace el filtro en base a los campos de la tabla subyacente: PSU_TASk_TBL
+
+TASK = :1 -> Selecciona solo las filas donde el valor del campo TASK sea igual al primer valor que se pase como variable de enlace.
+
+and: Es un operador lógico que indica que ambas condiciones deben ser verdaderas para que una fila sea seleccionada.
+
+CHARGE_BACK = 'Y' -> Selecciona solo las filas donde el valor del campo CHARGE_BACK sea igual a la literal 'Y'.
+*>
+
+<* SEGUNDO PARÁMETRO --------- PSU_TASL_TBL.TASK -> Es primera variable de enlace. 
+
+El valor actual del CAMPO TASK que es del registro subyacente PSU_TASL_TBL.
+*>
+
+/* ----------- Método COPYTO ----------- */
+
+<*
+Este método se encarga de tomar todos los datos del ROWSET de origen y los copia a otro Rowset. 
+
+Por defecto, COPYTO va a copiar todos los campos que tienen el mismo nombre entre el registro de origen y destino dentro del os ROWSETS. Este también aplica a los ROWSETS hijos. 
+
+Cuando no hay nombres comunes, es necesario especificar de forma explícita las parejas de registros orgien-destino. 
+
+La forma de usar COPYTO es la siguiente.
+*>
+
+/* PASO 1 - Declaramos los objetos de clase tipo Rowset */
+Local Rowset &RS1, &RS2;
+
+/* PASO 2 - Instanciamos los objetos que seran ROWSETS autónomos que tendrán la estructura del RECORD asociados */
+&RS1 = CreateRowset(RECORD.PSU_CUST_TBL);
+&RS2 = CreateRowset(RECORD.PSU_STUDENT_TBL);
+
+/* PASO 3 - Delcaramos una función con un valor para utilizar en la condición */
+&Customer = "XYZ";
+
+/* PASO 4 - Al primer ROWSET autónomo vamos a traerle todos los datos de PSU_CUST_TBL, con la condición que establecimos como variable de enlace (&Customer) */
+&RS1.Fill("WHERE CUSTOMER_ID =: 1", &Customer);
+
+/* PASO 5 - Realizamos la copia del &RS1 (Rowset de origen) y llevamos sus datos al &RS2 (Rowset de destino). Es probable que ambas tablas no tengan campos con los nombres exactos, por lo que el COPYTO intentará copiar los campos basándose en la posición o una lógica interna cuyo criterio es la coincidencia de nombres. */
+&RS1.CopyTo(&RS2, RECORD.PSU_CUST_TBL, RECORD.PSU_STUDENT_TBL);
+
+<* PRIMER PARÁMETRO --------- &RS2 -> Es el ROWSET a donde vamos a vertir toda la información copiada del ROWSET de origen.
+*>
+
+<* SEGUNDO PARÁMETRO --------- RECORD.PSU_CUST_TBL -> Se especifica el RECORD de origen donde se van a copiar los datos.
+*>
+
+<* TERCER PARÁMETRO --------- RECORD.PSU_STUDENT_TBL -> Se especifica el RECORD de destino donde se van a vertir todos los datos copiados del rowset de origen.
+*>
+
+/* ------------------- Métodos de campo y renglón para el Buffer ------------------- */
+
+<*
+Existen métodos para trabajar con el buffer de datos a un nivel mucho más preciso y detallado. 
+
+Los capos individuales como FIELD y ROW 
+
+Los métodos para realizar esto son los siguientes.
+*>
+
+/* ----------- Método GETRELATED (FIELD) ----------- */
+<*
+Esta función nos permite recuperar el valor de un campo que está definido como un "despliegue relacionado" (scroll) en la página. Un scroll relacionado muestra información adicional basada en el valor de otro campo, pero sin que ese campo relacionado sea necesariamente parte del RECORD principal del nivel acutal.
+
+Las situaciones de uso de este método pueden ser:
+
+- Múltiples campos relacionados con diferentes controles: Si se tiene dos campos visuales que muestran la información relacionada al mismo campo subyacente, pero están controlados por campos claves diferentes (por ejemplo, mostrar el nombre de una persona basado en EmplID en un lugar y en otro lo mismo pero basado en un NameControl).
+
+- Aceder a Campos NO-CLAVE en Nivel 0 sin cargar el renglón completo: En el Nivel 0 de un componente, si solo existen campos clave de búsqueda, el renglón completo de ese nivel no se carga automáticamente en el buffer. Sin embargo, si otros campos del registro del Nivel 0 están definidos como "despliegue relacionado" en la página, se puede hacer que se muestren sin cargar todo el renglón. GetRelated te permite acceder a los valores de estos campos de despliegue relacionado en tu PeopleCode.
+
+Su sintaxis es el siguiente.
+*>
+
+&Field2 = &Field1.GetRelated(recname.fieldname);
+
+<* &Field1 -> Objeto de tipo Field desde el cual se quiere obtener el valor relacionado. *>
+<* recname.fieldname -> Especifica el registro y el nombre del capo de ese registro cuyo valor queremos recuperar. *>
+<* &Field2 -> Objeto de tipo field que va a contener el valor del campo relacionado. *>
+
+/* ----------- Método COPYFIELDS (RECORD) ----------- */
+<*
+Esta función copia los valores de todos los camos que tienen el mismo nombre entre dos objetos de tipo RECORD. 
+
+A tener en cuenta.
+- Solo se copian los campos cuyos nombres COINCIDEN EXACTAMENTE en ambos registros. 
+- Los campos que existen en un registro pero no en el otro no van a ser tendios en cuenta. 
+
+Su sintaxis es la sigueinte. 
+*>
+
+&Record1.CopyFieldsTo(&Record2);
+
+<* &Record1 -> Es el objeto de tipo RECORD desde el cual se van a copiar los valores. *>
+<* &Record2 -> Es el objeto de tipo RECORD el cual se van introduicir los valores copiados. *>
+
+/* ----------- Método COPYTO (ROW) ----------- */
+<*
+Copia los valores de TODOS LOS CAMPOS QUE TIENEN EL MISMO NOMBRE desde una fila de origen a una de destino, teniendo en cuenta también sus registros y los ROWSETS subyacentes. 
+
+Su sintaxis es la siguiente.
+*>
+
+&RowSource.CopyTo(&RowTarget [, <recordlist>]);
+
+<* &RowSource -> Objeto de tipo ROW del cual se van a copiar los valores. *>
+<* &RowTarget -> Objeto de tipo ROW del cual se van a introducir los valores copiados. *>
+<* [, <recordlist>] -> Los corchetes no van. Este parámetro es opcional. Se utiliza cuando los registros subyacentes en las FILAS DE ORIGEN y DESTINO no tienen nombres coincidentes para los registros que contienen los datos que se desean ocpiar. Esto es una forma de especificar qué registros se corresponden entre las filas. *>
+
+/* ----------- Método INSERTROW (ROWSET) ----------- */
+<*
+Permite insertar una nueva fila en un ROWSET en una posición específica.
+
+Este método se debe realizar cuando se dispara el evento RowInsert o similares asociados al Rowset donde se realiza la insercción. 
+
+Este método NO PUEDE ejecutarse desde el mismo ROWSET donde se está realizando la insercción, ni desde un ROWSET hijo del ROWSET que se inserta en la fila. Para insertar filas en Rowsets hijos debe colocarse en un Rowset padre.
+
+Su sintaxis es la siguiente.
+*>
+
+&Rowset.InsertRow(<RowNum>);
+
+<* &Rowset -> Objeto de tipo ROWSET donde se insertará una nueva fila. *>
+<* <RowNum> -> Es el número de fila donde se insertará la nueva fila. Si se omite, se especifica un valor mayor al número de filas acutal + 1, la nueva fila se inserta al final. *>
+
+/* ----------- Método DELETEROW (ROWSET) ----------- */
+<*
+Permite eliminar una fila en un ROWSET en una posición específica.
+
+Este método se debe realizar cuando se dispara el evento RowDelete o similares asociados al Rowset donde se realiza la eliminación. 
+
+Este método NO PUEDE no es posible colocar el código para eliminar una fila en el mismo nivel del control de desplazamiento donde la fila está siendo eliminada.
+
+Su sintaxis es la siguiente.
+*>
+
+&Rowset.DeleteRow(<RowNum>);
+
+<* &Rowset -> Objeto de tipo ROWSET donde se va a eliminar una fila. *>
+<* <RowNum> -> Es el número de fila el cual se va a eliminar *>
+
+/* ----------- Consideraciones finales para los métodos INSERTROW y DELETEROW ----------- */
+<*
+
+Si se utlizan estos métodos en un bucle, ya sea FOR o WHILE, es importatne procesar la filas de ABAJO HACIA ARRIBA (desde el último índice hasta el primero). 
+
+Esto va a evitar problemas con la renumeración incorrectas de filas dentro del ROWSET a medida que se insertan o se eliminan. 
+
+*>

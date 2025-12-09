@@ -1,0 +1,7 @@
+/* -------------- COMENTARIOS -------------- */
+
+REM Esto es una forma de comentar en PeopleCode;
+
+/* Esto es otra forma de comentar en PeopleCode*/
+
+<* Esto es otra forma de coentar en PeopleCode *>

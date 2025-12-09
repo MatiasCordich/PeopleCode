@@ -1,0 +1,126 @@
+/* ------------------- POO en PeopleCode ------------------- */
+<*
+PeopleCode está basado en Objetos. 
+Estos objetos encapsualn tanto datos y códigos en forma de propiedades y métodos. 
+
+Los conceptos para entender POO son:
+
+- Clase: Es una plantilla de un objeto. Determina las propiedades del objeto y los métodos que el objeto puede ejecutar.
+
+- Objeto: Es una estructura de datos creada de su clase. 
+
+- Instancia: Es una simple ocurrencia, es decir, es la clase que crea un objeto.
+
+- Instanciar: Para crear una instancia, se instancia un objeto utilizando un método.
+
+- Propiedad: Un atributo del objeto, es decir, una característica como nobre, valor o estado de un objeto.
+
+- Método: El código asociado al objeto. Los métodos son similares a las funciones propias del lenguaje.
+
+- Notación de punto: Es el medio a través del cual se accede a las propiedades del objeto.
+*>
+
+/* ------------------- Instanciando Objetos ------------------- */
+
+<*
+Existen 3 maneras de instanciar un objeto: 
+
+- Funciones CREATE - Crean una estructura vacía en buffer de datos. 
+
+- Funcines GET - Crean una estructura que referencia datos que ya existen en el buffer.
+
+- Métodos GET - Crean una estructura de datos que referencia un subconjunto de las estructuras de datos que fue creada. 
+
+Las clases más comúnmente usadas, y con las que trabajaremos son las de ACCESO AL BUFFER DE DATOS
+
+- Rowset
+- Row
+- Record
+- Field
+*>
+
+/* PASO 1: Declaramos un objeto */
+Local Record &Rec;
+
+/* PASO 2: Instanciamos el objeto de clase RECORD que creamos. El registro especificado DEBE EXISTIR EN LA BASE DE DATOS, pero el registro no tiene que estar en el buffer. */
+&Rec = CreateRecord(RECORD.AMC_COURSE_TBL);
+
+/* PASO 3: Devolvemos el objeto de clase RECORD que apunta al registro AMC_TAKS_TBL en el buffer del componente */
+&Rec = GetRecord(AMC_TASKS_TBL);
+
+/* Si no especificamos ningun valor en GetRecord el objeto Record es intanciado con el registro que se programa actualmente, es decir, se ejecuta segun su contexto. */
+&Rec = GetRecord();
+
+/* 
+Los objetos pueden también ser instanciados de otros objetos que estén en el buffer de datos, basándose en su posición dentro de la jerarquía.
+
+Por ejemplo: Los Rowsets contienen Rows, los Rows contienen Records y los Records contienen Fields. 
+
+Instanciar un objeto de clase Record con un método de la clase Row tiene el mismo resultado que hacerlo con la función GetRecord.
+*/
+
+&Rec_2 = &Row.GetRecord(RECORD.AMC_TASK_TBL);
+
+/* ------------------- Propiedades de los Objetos ------------------- */
+
+<*
+Para obtener las características de un objeto, o determinar el estado de un objeto, es necesario tener acceso a sus propiedades a tarvés de la sintaxis de NOTACIÓN DE PUNTO.
+*>
+
+Objeto.Property = Value; 
+
+/* Un ejemplo donde le cambiamos el estado a la propiedad Visible para esconder un campo */
+
+&Field.Visible = False; 
+
+/*Se puede obtener información acerca de un objeto devolviendo un valor de alguna de sus propiedades. */
+
+&x = &Field.Value;
+
+/* Utilizamos una propiedad para realizar una condición */
+
+If &Field.OriginalValue = &Field.Value Then
+
+/* ------------------- Pasando Objetos ------------------- */
+
+<*
+Todos los objetos pueden pasarse como parámetros de una función.
+
+Si el objeto se pasa como argumento a una función, se trabaja con ESE objeto, no con una copia del mismo. 
+*>
+
+/* En est ejemplo, la propiedad Visible se pasa como argumento, no su valor. Esto permite a la función MyPeopleCodeFunction alterar el valor de la propiedad */
+
+MyPeopleCodeFunction(&Field.Visible)
+
+/* La función Process_Rowset recorre cada fila y registro en el rowset que recibe y ejecuta una declaración UPDATE sobre cada registro. */
+
+Local Rowset &RS; <* Conjunto de filas *>
+Local Record &REC; <* Representa una única fila dentrode un Rowset y contiene los datos de una tabla *>
+
+<* Definimos la función que recibe un ROWSET. 
+Este rowset tendrá múltiples registros que serán procesados *>
+Function Process_RowSet(&ROWSET as RowSet);
+
+   <* Recorremos las filas del Rowset *>
+   For &I = 1 To &ROWSET.Rowcount
+
+      <* Recorremos los registros dentro de cada fila *>
+      For &J = 1 To &ROWSET(&I).Recordcount
+
+         <* Obtiene el registro &J dentro de la fila &I. *>
+         &REC = &ROWSET(&I).GetRecord(&J);
+
+         <*  guarda los cambios en la base de datos para el registro seleccionado *>
+         &REC.Update();
+      End-For;
+   End-For;
+End Function;
+
+<* Creamos el objeto Rowset basado en el record TASK_EFFORT *>
+&RS_TaskEffort = CreateRowSet(RECORD.TASK_EFFORT);
+
+<* Llenamos ese Rowset con datos de la Base de Datos *>
+&NRows = &RS_TaskEffort.Fill("Where TASK = :1 and CHARGE_BACK = 'Y' ", TASK_TBL.TASK)
+
+Process_RowSet(&RS_TaskEffort);

@@ -1,0 +1,39 @@
+/* -------------- CONDICIONALES -------------- */
+
+<*
+
+Los condicionales son formas de evaluar los valores de un campo y,dependiendo del resultado, 
+se hace una cosa o la otra. 
+
+Las condiciones por lo general están sujetas a mensajes de errores y advertencias.
+
+Los errores o adevertencias sólo deben ocurrir cuando un valor de un campo no es valido 
+
+*>
+If condition Then
+    <* Codigo de PeopleCode *>
+Else
+    <* Codigo de PeopleCode *>
+End-If;
+
+<*
+
+Los condicionales también tiene sus operadores de comparación. 
+Estos operados se encargan de comparar resultados, alguno de estos operadores que son:
+
+Igual =
+Diferente != <>
+Mayor que >
+Menor que <
+Mayor o igual que >=
+Menor o igual que <=
+
+También tenemos operadores booleanos o de condición con el fin de evaluar múltiples condiciones. 
+
+NOT
+AND
+OR
+
+PeopleCode evalúa primero el operador NOT, despues los AND y por último los OR. 
+
+*>

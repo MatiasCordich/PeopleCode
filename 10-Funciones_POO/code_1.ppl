@@ -1,0 +1,12 @@
+/* ------------------- Funciones Orientadas a Objetos ------------------- */
+
+<*
+Cada función que se mencionó anteriormente (GRAY, UNGRAY, HIDE, UNHIDE, SETDEFAULT) tiene su equivalente en Orientiación a Objetos
+*>
+
+<* Versión Función - Versión POO *>
+Gray(Recordname.Fieldname)	- &Field.Enabled = False
+UnGray(Recordname.Fieldname) - &Field.Enabled = True
+Hide(Recordname.Fieldname) - &Field.Visible = False
+UnHide(Recordname.Fieldname) - &Field.Visible = True
+SetDefault(Recordname.Fieldname) - &Field.SetDefault()

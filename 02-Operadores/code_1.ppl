@@ -1,0 +1,25 @@
+/* -------------- OPERADORES -------------- */
+
+<*
+
+Los operadores aritméticos son los básicos que son: 
+
++ Suma
+- Resta
+* Multiplicación
+/ División
+
+También existen operadores especiales como 
+
+** Potencia
+| Concatenación de cadenas
+
+Se pueden realizar varias operaciones matemáticas usando los campos DATE y TIME
+
+Time +/- Number (seconds) = Time
+Time - Time = Number
+Date +/- Number (days) = Date
+Date - Date = Number
+Date + Time = Datetime
+
+*>

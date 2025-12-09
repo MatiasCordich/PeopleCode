@@ -1,0 +1,18 @@
+/* -------------- FUNCIONES -------------- */
+Function Nombre_Funcion()
+   /*peopleCode statement*/
+End-Function;
+
+<* Función con parámetro y un Return *>
+Function Funcion_Con_Return(&DATE) Returns number;
+   /*peopleCode statement*/
+End-Function;
+
+<* 
+Para usar las funciones que desarrollé primero tengo que declararlas y después invocarlas. 
+Para declararlas utilizo la palabra reservada DECLARE FUNCTION
+Tengo que especificar que la función la estoy llamando desde una librería de funciones que no es más que una tabla de tipo DERIVED/WORK y especificar qué campo utiliza dicha función.
+*>
+Declare Function Nombre_Funcion PeopleCode LIBRERIA_FUNCION.CAMPO FieldFormula;
+
+Nombre_Funcion();

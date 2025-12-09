@@ -1,0 +1,45 @@
+/* ------------------- Propiedades IsChanged, IsNew, IsDeleted ------------------- */
+
+<*
+
+Estas propiedades permiten determinar si un campo, registro o fila ha cambiado, insertado o eliminado, específicamente en el contexto del Procesador de Componentes para controlar cuándo se ejecuta el código en eventos de guardado.
+
+Los eventos de guardado son SavePreChange y SavePostChange para optimizar la ejecución de PeopleCode.
+
+Estas propiedades devuevlen un valor BOOLEANO y comúnmente se usan en declaraciones IF. 
+
+Estas propiedades tienen el propósito general de controlar el procesamiento de los programas de la acción Guardar, estas propiedades se usan frecuentemente en los eventos:
+- SaveEdit
+- SavePreChange
+- SavePostChange
+- SearchSave
+
+*>
+
+&Field.IsChanged
+&Record.IsChanged
+&Record.IsDeleted
+&Row.IsNew <* Identifica un renglón insertado por el usuario *>
+&Row.IsChanged
+&Row.IsDeleted <* Se utiliza típicamente para los eventos SavePreChanngege y SavePostCha *>
+
+/* ------------------- Propiedades RowNumber ------------------- */
+
+<* Devuelve el número del renglón acutal dentro del rowset *>
+
+&N = &Row.Number;
+
+/* ------------------- Método SetCursorPos ------------------- */
+
+<*
+Se utiliza para posicionar el curosr en un campo específico dentro de una página en un componente. Es especialmente útil en la validación dentro del evento SaveEdit, ya que permite devolver el foco al campo incorrecto cuando se muestra un mensaje de error. 
+*>
+
+&Field.SetCursorPos(PAGE.pagename) <* Se usa cuando el campo está en una página específica dentro del componente *>
+or
+&Field.SetCursorPos(%Page)  <* Se usa cuando el campo está en la página actual dentro y el usuario la tiene visible *>  
+
+If &Field.Value = "" Then
+   Error MsgGet(1000, 1, "Este campo es obligatorio.");
+   &Field.SetCursorPos(%Page); /* Regresa a la misma página */
+End-If;

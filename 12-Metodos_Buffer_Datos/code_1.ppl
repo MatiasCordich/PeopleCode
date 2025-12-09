@@ -1,0 +1,146 @@
+/* ------------------- Metodos del Buffer de Datos ------------------- */
+
+<*
+
+Los controles de desplazamientos (Scrolls) son elementos cruciales ya que permiten manipular conjuntos de datos relacionados.
+
+PeopleSoft utiliza un BUFFER DE DATOS para almacenar lo que se muestra y lo que se va a provesar. 
+
+Generalmente el PROCESADOR DE COMPONENTES se encarga de cargar automáticamente los datos en estos buffers cuando se accede a un componente. Sin embargo, se puede desarrollar un control más específico sobre este proceso utilizando MÉTODOS DE BUFFER DE DATOS. 
+
+Los métodos de buffer de datos nos ayudan a dar una mejor flexibilidad en varios aspectos: 
+
+- Seleccion de datos (Select, Fill): Qué datos exactos se debe nseleccionar.
+
+- Manipular datos (Insert, Delete, Update): Tener un mayor control de como se modifican, insertan y elimina dichos datos.  
+
+- Ordenda datos (Sort): Ordenar datos dentro del buffer según criterios.  
+
+- Limpiar el Buffer (Flush): Eliminar datos del buffer de un scroll para liberar memoria y forzar una nueva carga de datos desde la DDBB.
+
+*>
+
+/* ----------- Método SORT ----------- */
+
+<*
+Este método se utiliza con la clase ROWSET. Se encarga de clasificar y ordenar una fila de datos, dentro de un scroll, basándose en criterrios personalizados. 
+*>
+
+/* PASO 1: Indicando que lista quiero ordenar */
+&RowSet = GetRowSet(Scroll.PS_NOMBRE_TABLA); <* PS_NOMBRE_TABLA es la definición de RECORD que se encuentra en el scroll o grid que voy a ordenar*>
+
+/* PASO 2: Utilizo el SORT() sobre esa lista */
+&RowSet.Sort(<NombreDelCampo1>, "A" | "D" [, <NombreDelCampo2>, "A" | "D"]);
+
+<*
+<NombreDelCampo1> es el primer criterio, utilizamos cualquier campo de PS_NOMBRE_TABLA
+
+"A" | "D" el segundo criterio de ordanamiento donde especficiamos qsi queremos que sea ascendente o descendeten para <NombreDelCampo1>
+
+[] Los corchetes no van, simplemente es una forma de especificar más criterios de ordenamiento, es decir, otros campos con su criterio de orden. Puedo usar la cantida de criterios que necesite. 
+
+*>
+
+/* ----------- Método SELECT ----------- */
+
+<*
+Este método nos da un control sobre qué filas y columnas quiero traer desde la base de datos hacia el buffer de control de desplazamiento. 
+
+Este método SÓLO puede ser usado a un ROWSET que esté ligado directamente al buffer de componentes. El ROWSET debe haber sido obtenido usando GetRowset()
+
+*>
+
+/* Sintaxis */
+&Rowset.Select(RECORD.selrecord, "Where ..." [, <bind variables>]);
+
+<*
+Rowset -> Objeto de la clase Rowset que esta asociado con el SCROLL que va a llenarse de datos. 
+
+RECORD.selrecord -> Estamos seleccionando las filas del RECORD selrecrod 
+
+"WHERE..." -> Es la cláusula donde espeficifacmos los criterios de qué información vamos a traer. 
+
+[, <bind variables>] -> Los corchetes son simbólicos, no entran en la estrcutura. Son variables de enlae. Es decir, permiten pasar valores a la cláusula WHERE. 
+
+Los marcadores de posición de la cláusula WHERE (como :1, :2, etc) se corresponden con el orden de las variables de enlace. 
+*>
+
+/* Ejemplo - Pagina de inscripciones de Alumnos */
+
+<*
+En una página de inscripciones de alumnos, podemos seleccionar CURSO y un NUMERO de Sessión como criterios para recurar datosde todos los estudiantes que estén inscritos en ese curso y sesión. 
+
+Lo que se hace es lo siguiente
+*>
+
+/* PASO 1 - Scroll relacionado al Rowset */
+<*
+
+El SCROLL relacionado al ROWSET debe tener la propiedad NO AUTO SELECT para tener control total sobre cuándo se cargan los datos usando Select. 
+
+Esta propiedad la debo marcar en el Application designer sobre el control de desplazamiento que tenga en mi página. (GRID PROPERTIES)
+
+*>
+
+/* PASO 2 - Identificar al RECORD asociado al componente de desplazamiento */
+<*
+El record asociado es PSU_STU_ENROLL que contiene la información de las isncripciones. 
+*>
+
+/* PASO 3 - Identificar los campos que serán como criterio de la cláusula WHERE */
+<*
+Como se dijo mediante COURSE y NUMERO DE SESSION se hace la busqueda de inscripciones. 
+
+Estos campos son de tipo DERIVED/WORK ya que no están ligados directamente a las tablas mostradas en el componente. 
+*>
+
+/* PASO 4 - Desarrollar el PeopleCode con la función SELECT */
+<*
+Una vez que ya identificamos la tabla:
+PSU_STU_ENROLL
+
+Y los campos que sirven como criterio de búsqueda para la cláusual WHERE:
+DERIVED_ED_SVCS.COURSE
+DERIVED_ED_SVCS.SESSION_NBR
+
+Ya puedo desarrollar el codigo de PeopleCode
+*>
+
+<* Declaramos una variable de clase tipo Rowset *>
+Local Rowset &RS_CrsSessn;
+
+<* Obtenemos un objeto de tipo Rowset asociado a un Scroll utilizando la tabla PSU_STU_ENROLL ya que esta tiene los datos pertinentes que se van a volcar. *>
+&RS_CrsSessn = GetRowSet(Scroll.PSU_STU_ENROLL);
+
+<* Este es un método de la clase Rowset. Su función es eliminar todas las filas de datos que actualmente existen en el buffer de este Rowset *>
+&RS_CrsSessn.Flush();
+
+<* Utilizamos el método Select para traer la información que necesitemos *>
+&RS_CrsSessn.Select(Record.PSU_STU_ENROLL, "Where COURSE = :1 and SESSION_NBR = :2",DERIVED_ED_SVCS.COURSE, DERIVED_ED_SVCS.SESSION_NBR)
+
+<* PRIMER PARÁMETRO --------- Record.PSU_STU_ENROLL -> Indicamos de qué RECORD se van a traer los datos que se van a seleccionar. En este caso va a traer todas las columnas de PSU_STU_ENROLL *>
+
+<* SEGUNDO PARÁMETRO --------- "Where COURSE = :1 and SESSION_NBR = :2" -> Es la cadena de texto que contiene la cláusula WHERE hace el filtro en base a los campos de la tabla PSU_STU_ENROLL
+
+COURSE = :1 Selecciona las filas donde el valor del campo COURSE sea igual al primer valor que se pase como variable de enlace. 
+
+and: Es un operador lógico que indica que ambas condiciones deben ser verdaderas para que una fila sea seleccionada.
+
+SESSION_NBR = :2 Selecciona solo las filas donde el valor del campo SESSION_NBR sea igual al segundo valor que se pase como variable de enlace.
+*>
+
+<* TERCER PARÁMETRO --------- Son las variables de enlace cuyos valores se introducen según el orden que establecimos en la cláusula WHERE (:1, :2)
+
+COURSE = :1 -> DERIVED_ED_SVCS.COURSE, 
+SESSION_NBR = :2 -> DERIVED_ED_SVCS.SESSION_NBR 
+*>
+
+/* ----------- Método FLUSH ----------- */
+
+<*
+Como se mencionó anteriormente, este método sirve para remover renglones del buffer antes de usar el método Select para traer renglones nuevos. 
+
+Esta función limpia el buffer de todos los renglones de datos dentro del control de desplazamiento, sin borrarlos de la base de datos.
+*>
+
+&RS_CrsSessn.Flush();

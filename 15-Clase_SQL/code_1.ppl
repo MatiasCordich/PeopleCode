@@ -1,0 +1,50 @@
+/* ------------------- Clase SQL  ------------------- */
+<*
+La clase SQL nos permite evitar muchas de las limitaciones de SQLExec, como por ejemplo; superar la limitación de la cantidad de filas que nos devuelve pudiendo devolver múltiples filas. 
+
+Para declarar e instanciar una clase SQL hacemos lo siguiente. 
+*>
+
+<* PASO 1 - Declaramos el objeto de tipo SQL *>
+Local SQL &Sql;
+
+<* PASO 2 - Instanciamos dicho objeto con la función CreateSQL *>
+&Sql = CreateSQL("SQL Statement", <input_values>);
+
+<* La declaración SQL es igual a la que escribimos en SQLExec, pudiendo contener las varaibles de enlace de la forma :1, :2, etc. *>
+&Sql = CreateSQL("Select EFFORT_TOTAL from PS_PSU_TASK_TBL where TASK = :1 ", PSU_TASK_RSRC.TASK);
+<* Si bien seguimos teniendo los mismos limitantes, nos estamos acercando a la solución del problema *>
+
+/* ----------- EXECUTE() ----------- */
+<* Para las sentencias de tipo INSERT, UPDATE y DELETE se pueden omitir los valors de las variables de enlace y proporcionarlas después utilizando esta función 
+
+IMPORTANTE!!! Al igual que en SQLExec, el EXECUTE debe realizarse sólo en los siguientes eventos. 
+- FIELDCHANGE
+- SAVEPRECHANGE
+- WORKFLOW
+- SAVEPOSTCHANGE
+*>
+&Sql = CreateSQL("Delete EFFORT_TOTAL from PS_PSU_TASK_TBL where TASK = :1 ");
+&Sql.Execute(&ID);
+
+/* ----------- FETCH() ----------- */
+<* Se utiliza para las sentencias de tipo SELECT. Este método nos sirve para recuperar la siguiente fila a que apunte el cursor.
+
+Fetch toma, de sus argumentos, como VARIABLE DE SALIDA para recibir valores devueltos por la sentencia SELECT.
+
+Cuando no hay más renglones, Fetch devuelve FALSE. Por eso mismo, en necesario verificar el valor retornado por FETCH utilizando If o While, o una declaración de asignación. 
+*>
+
+&Sql = CreateSQL("Select EFFORT_TOTAL from PS_PSU_TASK_TBL where TASK = :1 ", PSU_TASK_RSRC.TASK)
+
+While &Sql.Fetch(&EffTotal)
+/* statement_list */
+End-While;
+
+try
+    rem Write try code here
+catch Exception &ex
+    rem Write catch code here
+   Local string &exceptionOutput = &ex.ToString();
+end-try;
+

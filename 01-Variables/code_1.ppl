@@ -1,0 +1,13 @@
+/* -------------- VARIABLES -------------- */
+
+<*
+En PeopleSoft podemos asignar valores a 
+
+- campos: fieldName 
+- variables: &variable
+- objetos: &object.property
+*>
+
+fieldname = <fieldName> | &<variable> |<property>|<constant>|<expression>;
+&variable = <fieldName> | &<variable> |<property>|<constant>|<expression>;
+&object.property = <fieldName> | &<variable> |<property>|<constant>|<expression>;

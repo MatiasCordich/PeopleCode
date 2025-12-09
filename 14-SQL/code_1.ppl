@@ -1,0 +1,101 @@
+/* ------------------- Ejectaundo SQL  ------------------- */
+
+<*
+Generalmente, dejamos que Peopletools se encargue de manipular la base de datos, en ocasiones, es necesario un control directoa través de SQL dentro de PeopleCode. 
+
+Este manejo personalizado nos permite hacer las acciones básicas como INSERT, UPDATE y DELETE lo cual puede ser curcual para mantener la integridad referencial al modificar información en los componentes. 
+
+Para eso, se va a utilizar los siguiente:
+- Función SQLExect() para ejecutar la sentencia  
+- Objetos de clase SQL para crear y ejectuar declaraciones SQL. 
+
+*>
+
+/* ----------- SQLExec ----------- */
+
+<*
+Esta función se encarga de ejecutar cualquier sentencia SQL aunque en la práctica sólo ejecuta el siguiente tipo de instrucciones: 
+- SELECT
+- INSERT
+- UPDATE
+- DELETE
+
+Cualquie rotra instrucción deberá ejecutarse a través de PepoleTools.
+
+Con esta senetencia podemos seleccionar uno o más capos específicos. 
+El resultado de la consulta puede almacenarse en:
+- VARIBLES
+- CAMPOS DE PÁGINA
+- CAMPO DE TIPO DERIVED/WORK
+
+SQLExect solo devolverá el primer renglón, aunque la declración SELECT de por sí devuelve varios renglones. 
+
+Las instrucciones SQL simplemenge seleccionar datos que pueden colocarse en cualquie evento. 
+
+Para las actualizacines, inserciones y eliminaciones SQL se tienen una serie de reglas restrictivas para su uso. 
+
+Estas acciones sólo puede ser lanzadas a través de los siguientes eventos: 
+- FieldChange
+- SavePreChange
+- WorkFlow
+- SavePostChange
+
+Las sentencias SQL de este tipo, que se ejecuten en los enventos mencionados, no serán asentados en la base de datos hasta que el evento SavePostChange sea ejecutado exitosamente. 
+
+Puede ocurrir un error en la sentencia pero no se asienta en la DB por lo que, cualquier cambio, es cancelado.  
+
+La variable %SQLRows almacena el numero de filas afectadas por una sentencia. 
+
+La sintaxis de esta función es la siguiente.
+*>
+
+SQLExec("SQL statement", <input_value>,<output_value>);
+
+<* PRIMER PARÁMETRO --> Parámetro de entrada. Es la sentencia SQL que siempre va en formato en string. 
+
+Para indicar dónde se deben insertar estos valores dentro de la sentencia SQL, se utilizan variables de enlace (placeholders) en el "SQL statement". Estas variables de enlace se representan con dos puntos seguidos de un número secuencial (:1, :2, :3, etc.) o con la sintaxis de variable de enlace en línea (:RECORDNAME.FIELDNAME).
+*>
+
+SQLExec ("Select EFFORT_TOTAL from PS_PSU_TASK_TBL where TASK= :1", PSU_TASK_RSRC.TASK, &EFFORT_TOTAL);
+
+<*
+También se pueden utilizar variables de enlace en línea que se proporciona de la forma RECORDNAME.FIELDNAME. Esto elimina la necesidad dde pasar variables de entrada como parámetros. 
+*>
+SQLExec ("Select EFFORT_TOTAL from PS_PSU_TASK_TBL where TASK= :PSU_TASK_RSRC.TASK", &EFFORT_TOTAL);
+
+
+<* SEGUNDO PARÁMETRO --> Parámetro de salida. Este es un parámetro opcional.
+
+Se utiliza cuando la sentencia SQL (generalmente un SELECT) devuelve uno o más valores que necesitas utilizar en tu PeopleCode.
+
+El orden de las variables de salida es crucial. La primera columna seleccionada en tu sentencia SQL se almacenará en la primera variable de salida que especifiques, la segunda columna en la segunda variable de salida, y así sucesivamente.
+*>
+
+SQLExec("SELECT NAME, DEPTID FROM PS_EMPLOYEES WHERE EMPLID = :1", &EmployeeID, &EmployeeName, &DepartmentID);
+
+<*
+En este caso, si la consulta devuelve una fila, el valor de la columna NAME se almacenará en la variable &EmployeeName, y el valor de la columna DEPTID se almacenará en la variable &DepartmentID.
+*>
+
+/* ----------- Limitantes de SQLExec ----------- */
+
+<* Existen 3 limitantes que nos pueden surgir por usar SQLExec *>
+
+<* - UN RENGLÓN POR INSTRUCCIÓN SQLEXEC SELECT
+Recordemos que esta función abandona el flujo del Procesador de Componentestes para recuperar datos por lo que vamos a recuperar un ÚNICO RENGLÓN como resultado, imposibilitandonos la capacidad de recorrer la totalidad de la información recuperada.
+*>
+
+<* - PEOPLETOOLS NO ACTUALIZARÁ LITERALES ENTRE COMILLAS
+Las sentencias que escribimos como template strings literales, Peopletools no puede rastrear ni actualizar las definiciones (como nombres de registros o campos) dentro de estas cadenas. 
+*>
+
+/* Supongamos que tenemos la siguiente sentencia */
+SQLExec("SELECT NOMBRE_EMPLEADO, FROM EMPLEADOS_TBL WHERE EMPLID = :1", &EmployeeID);
+
+<* Si la tabla EMPLEADOS_TBL se renombra como EMPLEADO o la columa NOMBRE_EMPLEADO se renombra como NOMBRE, PeopleSoft NO va a actualizar ni rastrear esos cambios dando error por tener nombres que ya no existen. *>
+
+<* - SQL NO OPTIMIZADO 
+Normalmente, el procesador de componentes genera las sentencias SQL necesarias para actualizar la base de datos, en este proceso está el de optimizar las instrucciones para que se ejecuten de la manera más eficiente. 
+
+El problema es que PeopleSoft no puede analizar ni optimizar esa instrucción, la trata simplemente como una cadena de texto para ser enviada a la base de datos haciendo que se pierda mucho rendimiento y una alto nivel de mantenimienot manual ante cambios en la base de datos. 
+*>

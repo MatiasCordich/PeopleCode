@@ -1,0 +1,42 @@
+/* -------------- CICLOS -------------- */
+
+<*
+Existen 3 tipos de CICLOS en PeopleCode que son los siguientes
+
+WHILE
+REPEAT-UNTIL
+FOR
+
+*>
+
+<*
+Este ciclo utiliza una condición booleana donde las sentencias se van a relizar 
+mientras la condición sea verdadera
+*>
+While condicion
+/* Código de PeopleSoft*/
+/* Código de PeopleSoft*/
+End-While;
+
+<*
+Este ciclo es muy poco usado, a diferencia del WHILE, las sentncias de PeopleCode
+se van a ejecutar al menos una vez. 
+*>
+Repeat
+/* Código de PeopleSoft*/
+/* Código de PeopleSoft*/
+Until condicion;
+
+<*
+Este ciclo, a diferencia de los demás, utiliza una variable para controlar el número de veces
+que la declaración es realizada. Los valores iniciales y finales son especificados dándole así 
+un límite. El incremente por defencto en en +1
+*>
+For &count_variable = count_start To count_end
+/* Código de PeopleSoft*/
+/* Código de PeopleSoft*/
+End-For;
+
+<*
+Utilizando el BREAK podemos salir de cualquier ciclo de forma repentina  
+*>

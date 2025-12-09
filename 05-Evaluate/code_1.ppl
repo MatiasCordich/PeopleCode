@@ -1,0 +1,77 @@
+/* -------------- EVALUATE -------------- */
+
+<*
+Esta estructura es necesaria cuando tenemos que evaluar múltiples valores de un campo. 
+Varios IFs anidados pueden ser una opción pero el resultado final es un código complejo 
+y difícil de mantener por eso la declaración Evaluate es una buena opción.
+*>
+
+Evaluate <* field, variable o expresiones *>
+When <* valor 1 *>
+   /* Código de PeopleSoft*/
+When <* valor 2 *>
+   /* Código de PeopleSoft*/
+When-Other
+    /* Código de PeopleSoft*/
+End-Evaluate;
+
+<*
+En una declaracion Evaluate, un campo o una variable se evalúa para todos los valores posibles. 
+Cada declaración debe terminarse con End-Evaluate. Las clásulas que hay son
+
+EVALUATE Especifica el campo o variable de PeopleCode a evaluar. 
+
+WHEN Es un valor por cada condición. 
+
+WHEN-OTHER El código de PeopleCode se ejecutará en esta condición sólo si ya se han pasado 
+            por las otras condiciones. 
+
+END-EVALUATE Indica el final de la evaluación. 
+
+La estructura Evaluate también se utilizan los operadores de comparación. 
+En caso de que no se esepecifique ningun operador de comparación, se sume como igual (=)
+*>
+
+<*
+Se pueden usar múltiples cláusulas WHEN para ejecutar el mismo bloque de código. 
+*>
+
+Evaluate field
+When "1"
+When "2"
+   /* Código de PeopleSoft*/
+When "3"
+   /* Código de PeopleSoft*/
+When-Other
+   /* Código de PeopleSoft*/
+End-Evaluate;
+
+<*
+Como vemos, el campo (field) puede 3 valores diferentes: "1","2" y "3". Pero si tiene los valores
+"1" o "2" va a ejecutar un bloque de código específico si tiene alguno de esos dos valores pero si 
+tiene el valor "3" ejecutará un bloque de código específico para ese valor. 
+*>
+
+<*
+En una declaración EVALUATE, PeopleCode evalua todas las clásulas WHEN aún cuando alguna condición
+anterior no haya sido satisfecha pero también evalúa cuando alguna condición fue satisfecha hacinedo
+que se pierda tiempo en el procesamiento, para eso utilizamos la cláusula BREAK. 
+
+El uso del BREAK es sencillo, cuando una condición WHEN es verdadera, se corta la evaluación para 
+evitar que las evaluaciones posteriores se hagan. 
+*>
+
+Evaluate field
+When "1"
+    /* Código de PeopleSoft*/
+   Break;
+When "2" <* Supongamos que esta condición es verdadera, entonces la evaluación se corta*>
+    /* Código de PeopleSoft*/
+   Break;
+When "3"
+    /* Código de PeopleSoft*/
+   Break;
+When-Other
+    /* Código de PeopleSoft*/
+   Break;
+End-Evaluate;

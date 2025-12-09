@@ -1,0 +1,106 @@
+/* ------------------- PROCESAMIENTO DE MODO AÑADIR  ------------------- */
+
+<*
+Por el momento el flujo estándar del Procesador de Componentes que vimos aplica a las operaciones donde ya existen datos en base de datos y necesitan visualizarse o actualizarse. 
+
+En el modo añadir, el flujo cambia significativamentecuando se crea un nuevo registro. Las diferencias son:
+
+- LÓGICA DE BÚSQUEDA: En el modo añadir, la lógica de búsqueda no se enfoca en encontrar un registro existente, sino en preparar la página para la entrada de nuevos datos esto puede incluir.
+   - PREPARACIÓN DE LA PÁGINA DE DIÁLOGO: Inicializar campos con valores por defecto o realizar configuraciones iniciales. 
+   - VALIDACIÓN DE VALORES DE LAS KEYS: Asegurarse que los valores ingresados para los campo clave cumplan con las reglas definidas. Esta validación ocurre antes de permitir guardar el nuevo registro.
+   - EJECUCIÓN DE PROGRAMAS LIGADOS A LOS CAMPOS CLAVE: Al ingresar valores en los campos clave, se pueden disparar eventos de PeopleCode (FieldEdit o FieldChange) para realizar validaciones adicionales o acciones relacionadas. 
+
+- DESPLIEGUE DEL COMPONENTE: Cuando se despliega un componente en modo añadir, no hay nignún registro existente que recuperar de la base de datos basado en las claves. Su foco está en presentar una página en blanco o con valores iniciales para que el usuario pueda ingresar la nueva información. 
+
+- IMPORT MANAGER: Esta herramienta permite la carga masiva de datos en el sistema, lo que implica un flujo de procesamiento distinto al de la interacción directa del usuario a través de las páginas del componte. 
+
+Comprender estas variaciones es fundamental para diseñar componentes. 
+Hay que entender cómo se va a comportar el componente en diferentes modos y al ser un utilizado por el IMPORT MANAGER. Esto implica: 
+
+- CONFIGURAR CORRECTAMENTE LAS PROPIEDADES DE BÚSQUEDA para el modo añadir, definiendo qué campos son obligatorios, qué validaciones deben hacerse y qué acciones deben ocurrir la ingresar valores en los campos claves. 
+
+- ESCRIBIR PEOPLECODE ESPECÍFICO PARA EL EVENTO ADD de los regisros o páginas si se requiere una lógica de inicialización o preparación particular para la creación de nuevos registros. 
+
+- SER CONSCIENTES DE CÓMO EL IMPORT MANAGER INTERACTÚA CON NUESTROS COMPONENTES y si se require alguna lógica especial para el procesamiento de datos importados
+
+*>
+
+/* ------------------- USOS DEL PROCESAMIENTO AÑADIR ------------------- */
+
+<*
+Existen algunas situaciones donde será de mucha utilidad utilizar el modo añadir. Dichas situaciones son:
+*>
+
+/* ---- Asginar Números de Identifiacion Automático ---- */
+<*
+La primera situación implica asignar un número de identifiación a una nueva fila de datos que se va insertar de forma automática.
+
+Por ejemplo si queremos añadir un nuevo estudiante, se puede poner por defecto, en el campo STUDENT ID, el valor NEW. Si el usuario deja el campo vació, PeopleCode asignara un numero secuencial siguiente a STUDENT ID.
+
+Una vez que la página sea guardada , el campo STUDENT ID recibirá el nuevo valor y lo desplegará. 
+
+Para que esto suceda PeopleCode se maneja de la siguiente manera. 
+*>
+
+<* En el campo STUDENT ID en el evento SavePreChange *>
+
+/* Declaramos la función que asigna un nuevo ID al nuevo estudiante */
+Declare Function assign_student_id PeopleCode FUNCLIB_PSU.STUDENT_ID FieldFormula;
+
+/* Validamos que el valor del nuevo estudiante sea NEW y el modo sea AGREGAR */
+If PSU_STUDENT_TBL.STUDENT_ID = "NEW" And 
+    %Mode = "A" Then
+
+    /* Si es así, invocamos la función que haga la asignación automatica de ID */
+    assign_student_id(PSU_STUDENT_TBL.STUDENT_ID)
+
+End-If;
+
+/* ---- MODOS ---- */
+<*
+Vimos que hay una variable que se llama %Mode, esta variable nos indica a qué modo se accedió al componente. Se puede comparar este valor contra un string o una constante, los modos posibles son:
+     
+VALOR   MODO                            CONSTANTE  
+A ->    AÑADIR ->                       %Action_Add
+U ->    ACTUALIZAR/VISUALIZAR           %Action_UpdateDisplay
+L ->    ACTUALIZAR/VISUALIZAR TODO      %Action_UpdateDisplayAll
+C ->    CORREGIR                        %Action_Correction
+E ->    ENTRADA DE DATOS                %Action_DataEntry
+P ->    PREGUNTAR                       %Action_Prompt
+*>
+
+/* ---- Funcion de asignar un nuevo ID al nuevo alumno ---- */
+
+/* Funcion para asignar un STUDENT ID */
+Function assign_student_id(&STUDENT_ID);
+    
+    <* Variable que me indica la longitud máxima de la cadena *>
+    &LENGHT = 6;
+
+    <* Asigna una cadena de 6 caracteres con un valor maximo posible ("999999") *>
+    &CHECK = Rept("9", &LENGHT);
+
+    <* Selecciona el campo studentid_last de la tabla PS_INTALLATION_TR, el ultimo valor se guarda en la variable &LAST_STUDENT *>
+    SQLExec("Select studentid_last from PS_INSTALLATION_TR", &LAST_STUDENT);
+
+    <* Verifica si el siguiente ID del estudiante posible excede el valor de la variable CHECK ("999999") *>
+    If &LAST_STUDENT + 1 > Value(&CHECK) Then
+
+        <* De ser así, se genera un mensaje de Error *>
+        Error MsgGet(10001, 4, "MESSAGE NOT FOUND", &CHECK);
+    Else
+
+        <* Tomo el ultimo valor de LAST_STUDENT, le sumo 1 y lo guardo en la variable STUDENT_ID*>
+        &STUDENT_ID = &LAST_STUDENT + 1;
+
+        <* Hago un UPDATE para actualizar el campo studentid_last con el nuevo ID generado. Esto asegura que el contador se actualice para la proxima vez que se necesite asignar un nuevo ID. *>
+        SQLExec("Update PS_INSTALLATION_TR Set studentid_last = :1", &STUDENT_ID);
+    End-If;
+End-Function;
+
+
+
+
+
+
+

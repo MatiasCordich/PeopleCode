@@ -1,0 +1,20 @@
+/* -------------- ERRORES Y ADVERTENCIAS -------------- */
+
+<*
+Las declaraciones de Error son mensajes que se le muestran al operador, 
+informándole sobre datos inválidos.
+
+El mensaje de error va a detener el procesamiento hasta que el operador corrija los datos
+y pasen la prueba de error. 
+
+*>
+
+Error("Mensaje de error")
+
+<*
+La declaraciones de Warning son mensaje que también se le muestra al operador, 
+informádole que los datos pueden no ser válidos. A diferencia de los errores, 
+las advertencias le dan el poder de decisión al usuario de continuar al procesamiento.
+*>
+
+Warning("Esto es un mensaje de advertencia")

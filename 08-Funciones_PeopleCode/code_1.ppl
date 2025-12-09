@@ -1,0 +1,198 @@
+/* -------------- FUNCIONES PROPIAS DE PEOPLECODE -------------- */
+
+<*
+PeopleCode tiene sus propias funciones que nos sirven para poder escribir código más simple y desarrollar aplicaciones escalables de manera más sencilla. 
+*>
+
+/* ------------------- FUNCIONES DE CATÁLOGO DE MENSAJES ------------------- */
+<* Estas funciones sirven para poder obtener un mensaje en específico del catálogo de mensajes*>
+
+<*
+MsgGet
+ - Obtiene un mensaje específico del catálogo de mensajes. 
+Parámetros
+   - Número del catálgo (MessageSet)
+   - Número del mensaje (MessageNum)
+   - Un mensaje por default si no puede obtener el mensaje del catálogo. Una buena práctica es escribir MESSAGE NOT FOUND para indicar que el mensaje del catálogo no fue encontrado. 
+   - Param: Estos son valores de campos que se van a utilizar en el mensaje. 
+*>
+MsgGet (<MessageSet>, <MessageNum>, "DefaultMsgTxt",<Parm1>, <Parm2>,...)
+
+<*
+MsgGetText
+Esta función tiene el mismo comportamiento que la función MsGetText pero con la diferencia de que SÓLO recupera el texto del mensaje. El número del catálogo y el de mensaje no se van a mostrar.
+*>
+MsgGetText (<MessageSet>, <MessageNum>, "DefaultMsgTxt",<Parm1>, <Parm2>,...)
+
+<*
+MessageBox
+Recupera los mensajes del Catálogo de Mensajes con la diferencia de que podes darle un nivel de severidad, los niveles son:
+- CANCEL
+- ERROR
+- MESSSAGE
+- WARNING
+
+Los dos parámetros que se agregan son:
+- STYLE: Personaliza el estilo del cuadro del díalogo
+- TITLE: Personaliza el título del cuadro de díalogo.
+*>
+MessageBox (<Style>, <Title>, <MessageSet>, <MessageNum>, "DefaultMsgTxt", <Parm1>, <Parm2>, ...);
+
+/* ------------------- GRAY/UNGRAY, HIDE/UNHIDE ------------------- */
+<*
+Estas funciones cambian el estado de despliegue de un campo.
+Con GRAY haces el campo no editable.
+Con HIDE haces el cmapo invisible. 
+Con las funciones UNGRAY/UNHIDE deshacemos el efecto de sus funciones contrapartes.
+
+Estas funciones solo pueden recibir un campo como parámetro. En caso de tener que usarlas en más de un campo se utilizaran la cantidad de funciones que sea necesarias. 
+
+Por lo general estas funciones funcionan en los eventos 
+- RowInit : establecer un despliegue inicial de los datos
+- FieldChange : cambiar el estado del despliegue de los datos de forma dinámica cuando se hace algun cambio
+
+Gray y UnGray no tiene porque ser usados en RowInit ya que el estado natural de un cmapo es que puede ser actualizado. 
+
+PeopleSoft recomienda evitar estas funciones con el evento FieldChange ya que genera que la página se refresque lo que afecta el desempeño del servidor y la experiencia de usuario. 
+
+Parámetros:
+- recordName.fieldName: debo especificar el nombre del campo y el nombre del record al que pertenece.
+*>
+
+Gray (<recordName.fieldName>);
+UnGray (<recordName.fieldName>);
+Hide (<recordName.fieldName>);
+UnHide (<recordName.fieldName>);
+
+/* ------------------- SETDEFAULT ------------------- */
+<*
+Esta función quita el valor contenido dentro del campo y le asigna el valor por defecto definido en el registro o el valor que se le asigne a través de PeopleCode en el envento FieldDefault. 
+
+Dependiendo del tipo de campo, PeopleCode los trata de manera diferente :
+- Los campos numéricos recibirán un valor cero 
+- Los campos de caracter recibirán un espacio
+- Los campos de fecha, tiempo y fecha-tiempo recibiran un valor nulo.
+
+SetDefault se utilizará por lo general en los eventos que involucen que el procesador de componentes vuelva a mostrar la página:
+- RowInsert
+- FieldInsert
+- SavePreChange
+
+Parámetros:
+- recordName.fieldName: debo especificar el nombre del campo y el nombre del record al que pertenece.
+*>
+
+SetDefault (<recordName.fieldName>);
+
+/* ------------------- ALL/NONE ------------------- */
+<*
+Validan la existencia (ALL) o la ausencia (NONE) de valores en un campo o variable. 
+
+Pueden recibir múltiples campos como parámetros. 
+
+Estas funciones se usan por lo general como funciones validadoras en una estructura condicional por lo que pueden aparecer en cualquier evento de PeopleCode.
+
+Al ser funciones validadoras en los condicionales, pueden concatenarse con otras validaciones con los operadores AND y OR 
+
+Parámetros: 
+- recordName.fieldName: debo especificar el nombre del campo y el nombre del record al que pertenece.
+*>
+
+All (<recordName.fieldName1>, < recordName.field2>,...)
+None (<recordName.fieldName1>, < recordName.field2>,...)
+
+/* ------------------- PRIORVALUE ------------------- */
+<*
+Los eventos FieldEdit y FieldChange se ejecutan de forma inmediata después de que el valor de un campo haya sido cambiado y emplean el nuevo valor del campo.
+
+Pero, en algunos casos, es necesario que se sepa el valor del campo previamente a la ejecución de estos eventos. Para eso existe la función PriorValue. 
+
+Esta función sólo se usa en los ventos FieldEdit y FieldChange
+
+Paráemtros: 
+- FieldName: nombre del campo
+*>
+
+&Prior = PriorValue(FieldName);
+
+/* ------------------- FUNCIONES DE CADENA ------------------- */
+
+/* ------------------- SUBSTRING ------------------- */
+<*
+Se utiliza para obtener una subcadena a partir de una cadena de caracteres. 
+
+Parámetros:
+- la cadena de caracteres
+- la posición de inicio 
+- la posición final 
+
+De esta manera, al indicarle un rango me va a devolver una subcadena. 
+*>
+
+Substring (<cadena>, <start>, <length>);
+
+/* ------------------- RTrim/LTrim ------------------- */
+<*
+Quitan caracteres especificados de la cadena 
+RTrim quita caracteres al final
+LTrim quita caracteres al inicio 
+
+Parámetros: 
+- Cadena: La cadena de texto a procesar
+- Character list: La lista de caracteres a eliminar, si se omite se eliminan espacios en blanco
+*>
+
+Rtrim (<cadena1> [,<character list>]);
+Ltrim (<cadena1> [,<character list>]);
+
+/* ------------------- Find ------------------- */
+<*
+Devuelve la posición inicial de la cadena FindStr dentro de la cadena WithinSrt. Si no es encontrada se devuelve cero. 
+
+- FindStr: la subcadena que se quiere buscar
+- WithinStr: la cadena en la que se busca la subcadena  
+- pos: la posición desde donde se inicia la búsqueda. Si se omite, la búsqueda comienza desde el inicio de WithinStr
+
+La indexación comienza en 1. 
+Si FindStr no se encuentra, el resultado es 0 en lugar de -1
+*>
+
+Find(<FindStr>, <WithinStr> [,<pos>]);
+
+/* ------------------- Len ------------------- */
+<*
+Devuelve la longitud de una cadena
+*>
+
+Len(<String>);
+
+/* ------------------- OTRAS FUNCIONES ------------------- */
+
+
+/* ------------------- ADDTODATE ------------------- */
+<*
+Permite sumar o restar años, meses y días de una fecha. Es útil para cálculos de fechas sin preocuparse por años bisiestos o la cantidad variable de días en los meses.
+
+- Fecha: La fecha base donde se realizarán los cálculos. 
+- num_años: Cantidad de años a sumar (restar si es negativo)
+- num_meses: Cantidad de meses a sumar (restar si es negativo)
+- num_días: Cantidad de días a sumar (restar si es negativo)
+*>
+
+AddToDate(<fecha>, <num_años>, <num_meses>, <num_días>)
+
+/* ------------------- STRING/VALUE ------------------- */
+<*
+String y Value permiten convertir variables entre cadenas de texto y valores numéricos. Esto es importante para comparaciones y cálculos en PeopleCode. 
+
+String: Convierte un número a caracter
+Parámetro: número
+
+Value: Convierte una cadena de caracteres a números.
+Parámetro: cadena
+Esta función es útil cuando se necesita realizar operaciones matemáticas sobre valores almacenados como texto.
+*>
+
+String(<número>)
+
+Value(<cadena>)
